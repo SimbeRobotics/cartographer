@@ -18,6 +18,7 @@
 #define CARTOGRAPHER_MAPPING_INTERNAL_2D_LOCAL_TRAJECTORY_BUILDER_2D_H_
 
 #include <chrono>
+#include <functional>
 #include <memory>
 
 #include "cartographer/common/time.h"
@@ -54,6 +55,17 @@ class LocalTrajectoryBuilder2D {
     // 'nullptr' if dropped by the motion filter.
     std::unique_ptr<const InsertionResult> insertion_result;
   };
+  // One scan match, reported before the scan is inserted into the submaps, so
+  // 'matching_submap' still holds the grid that was matched against. It is
+  // 'nullptr' for the first scan, which has nothing to match.
+  struct ScanMatchingResult {
+    common::Time time;
+    transform::Rigid2d pose_prediction;
+    transform::Rigid2d pose_estimate;
+    const sensor::PointCloud& filtered_gravity_aligned_point_cloud;
+    std::shared_ptr<const Submap2D> matching_submap;
+  };
+  using ScanMatchingCallback = std::function<void(const ScanMatchingResult&)>;
 
   explicit LocalTrajectoryBuilder2D(
       const proto::LocalTrajectoryBuilderOptions2D& options,
@@ -73,6 +85,9 @@ class LocalTrajectoryBuilder2D {
       const sensor::TimedPointCloudData& range_data);
   void AddImuData(const sensor::ImuData& imu_data);
   void AddOdometryData(const sensor::OdometryData& odometry_data);
+
+  // 'callback' runs after every scan match and before the scan is inserted.
+  void SetScanMatchingCallback(ScanMatchingCallback callback);
 
   static void RegisterMetrics(metrics::FamilyFactory* family_factory);
 
@@ -108,6 +123,7 @@ class LocalTrajectoryBuilder2D {
   scan_matching::CeresScanMatcher2D ceres_scan_matcher_;
 
   std::unique_ptr<PoseExtrapolator> extrapolator_;
+  ScanMatchingCallback scan_matching_callback_;
 
   int num_accumulated_ = 0;
   sensor::RangeData accumulated_range_data_;

@@ -18,7 +18,7 @@ project(cartographer)
 
 set(CARTOGRAPHER_MAJOR_VERSION 2)
 set(CARTOGRAPHER_MINOR_VERSION 1)
-set(CARTOGRAPHER_PATCH_VERSION 1)
+set(CARTOGRAPHER_PATCH_VERSION 2)
 set(CARTOGRAPHER_VERSION ${CARTOGRAPHER_MAJOR_VERSION}.${CARTOGRAPHER_MINOR_VERSION}.${CARTOGRAPHER_PATCH_VERSION})
 set(CARTOGRAPHER_SOVERSION ${CARTOGRAPHER_MAJOR_VERSION}.${CARTOGRAPHER_MINOR_VERSION})
 option(BUILD_GRPC "build Cartographer gRPC support" false)
@@ -120,6 +120,22 @@ if (NOT ${BUILD_PROMETHEUS})
 endif()
 set(INSTALL_SOURCE_HDRS ${ALL_LIBRARY_HDRS} ${TEST_LIBRARY_HDRS})
 file(GLOB_RECURSE INTERNAL_HDRS "cartographer/*/internal/*.h")
+# The 2D local trajectory builder and the headers it needs are installed so
+# that local SLAM can run on its own, without the pose graph.
+foreach(HDR
+    mapping/internal/2d/local_trajectory_builder_2d.h
+    mapping/internal/2d/scan_matching/ceres_scan_matcher_2d.h
+    mapping/internal/2d/scan_matching/correlative_scan_matcher_2d.h
+    mapping/internal/2d/scan_matching/occupied_space_cost_function_2d.h
+    mapping/internal/2d/scan_matching/real_time_correlative_scan_matcher_2d.h
+    mapping/internal/2d/scan_matching/tsdf_match_cost_function_2d.h
+    mapping/internal/2d/tsd_value_converter.h
+    mapping/internal/2d/tsdf_2d.h
+    mapping/internal/motion_filter.h
+    mapping/internal/range_data_collator.h
+    sensor/internal/voxel_filter.h)
+  list(REMOVE_ITEM INTERNAL_HDRS "${PROJECT_SOURCE_DIR}/cartographer/${HDR}")
+endforeach()
 list(REMOVE_ITEM INSTALL_SOURCE_HDRS ${INTERNAL_HDRS})
 
 file(GLOB_RECURSE ALL_PROTOS "cartographer/*.proto")

@@ -239,6 +239,13 @@ LocalTrajectoryBuilder2D::AddAccumulatedRangeData(
     LOG(WARNING) << "Scan matching failed.";
     return nullptr;
   }
+  if (scan_matching_callback_) {
+    const auto submaps = active_submaps_.submaps();
+    scan_matching_callback_(ScanMatchingResult{
+        time, pose_prediction, *pose_estimate_2d,
+        filtered_gravity_aligned_point_cloud,
+        submaps.empty() ? nullptr : submaps.front()});
+  }
   const transform::Rigid3d pose_estimate =
       transform::Embed3D(*pose_estimate_2d) * gravity_alignment;
   extrapolator_->AddPose(time, pose_estimate);
@@ -313,6 +320,11 @@ void LocalTrajectoryBuilder2D::AddOdometryData(
     return;
   }
   extrapolator_->AddOdometryData(odometry_data);
+}
+
+void LocalTrajectoryBuilder2D::SetScanMatchingCallback(
+    ScanMatchingCallback callback) {
+  scan_matching_callback_ = std::move(callback);
 }
 
 void LocalTrajectoryBuilder2D::InitializeExtrapolator(const common::Time time) {
