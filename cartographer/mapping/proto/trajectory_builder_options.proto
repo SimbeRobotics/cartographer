@@ -60,9 +60,91 @@ message SensorId {
   string id = 2;
 }
 
+// Simbe Robotics, Inc. - Akshay Prasad (akshay.prasad@simberobotics.com)
+// State that 'cartographer_pbstream' merge, render and compact keep per
+// trajectory of a merged map. Readers that do not know it ignore it.
+message MapMergeTrajectoryMetadata {
+  enum Role {
+    ROLE_UNSPECIFIED = 0;
+    // The original map. Its poses define the map frame.
+    BASE = 1;
+    // A whole patch trajectory: it votes in the K-of-N render.
+    PATCH = 2;
+    // What is left of a patch after compaction: only the cells it won.
+    SETTLED = 3;
+  }
+  Role role = 1;
+  string traversal_id = 2;
+  // Stable id for the source layer: 0 for the base, then 1, 2, ... in the
+  // order patches are appended. Trajectory ids change when trajectories are
+  // removed; this does not.
+  int32 sequence = 3;
+  // Universal time of the first and last node of the patch when appended.
+  // Settled trajectories have no nodes and keep these as their date.
+  int64 first_node_timestamp = 4;
+  int64 last_node_timestamp = 5;
+
+  message KeyValue {
+    string key = 1;
+    string value = 2;
+  }
+  repeated KeyValue alignment_metric = 6;
+
+  // Submaps that renders leave out (alignment gate).
+  repeated int32 gated_submap_index = 7;
+
+  // Newest time a submap's cells were confirmed by an agreeing observation,
+  // written by compaction. Absent: the time of the submap's newest node.
+  message SubmapTimestamp {
+    int32 submap_index = 1;
+    int64 timestamp = 2;
+  }
+  repeated SubmapTimestamp submap_last_confirmed = 8;
+
+  // Render grid that compaction decided on. Nearest-cell sampling can share
+  // one submap cell between a map cell this trajectory won and a neighbour it
+  // did not; renders on this grid ignore the trajectory at the cells listed in
+  // 'suppressed_cell_delta' (row-major cell indices, row 0 at the top, first
+  // value absolute and the rest differences).
+  message Grid {
+    double origin_x = 1;
+    double origin_y = 2;
+    int32 width = 3;
+    int32 height = 4;
+    double resolution = 5;
+  }
+  Grid compaction_grid = 9;
+  repeated uint32 suppressed_cell_delta = 10;
+
+  // Sequence of the newest patch present when this trajectory was settled.
+  int32 settled_at_sequence = 11;
+
+  // Patches, written by compaction with blocked votes: the cells of
+  // 'compaction_grid' where this patch is blocked (no data of its own, behind
+  // one of its points that landed in free space of the map it was rendered
+  // onto), frozen so that later renders do not recompute them against a
+  // carved older map. Same encoding as 'suppressed_cell_delta'.
+  bool blocked_stored = 12;
+  repeated uint32 blocked_cell_delta = 13;
+
+  // Base, written by compaction with blocked votes: cells of
+  // 'compaction_grid' that the older map holds as blocked (rendered unknown).
+  // Only patches ordered after the patch identified by 'until_*' (the end of
+  // the last window that blocked the cell) may fill such a cell without K
+  // votes.
+  message BlockedCells {
+    int64 until_last_node_timestamp = 1;
+    int32 until_sequence = 2;
+    repeated uint32 cell_delta = 3;
+  }
+  repeated BlockedCells older_blocked = 14;
+}
+
 message TrajectoryBuilderOptionsWithSensorIds {
   repeated SensorId sensor_id = 1;
   TrajectoryBuilderOptions trajectory_builder_options = 2;
+  // Simbe Robotics, Inc. - Akshay Prasad (akshay.prasad@simberobotics.com)
+  MapMergeTrajectoryMetadata map_merge_metadata = 100;
 }
 
 message AllTrajectoryBuilderOptions {

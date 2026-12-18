@@ -126,6 +126,8 @@ foreach(HDR
     mapping/internal/2d/local_trajectory_builder_2d.h
     mapping/internal/2d/scan_matching/ceres_scan_matcher_2d.h
     mapping/internal/2d/scan_matching/correlative_scan_matcher_2d.h
+    # Simbe Robotics, Inc. - Akshay Prasad (akshay.prasad@simberobotics.com)
+    mapping/internal/2d/scan_matching/fast_correlative_scan_matcher_2d.h
     mapping/internal/2d/scan_matching/occupied_space_cost_function_2d.h
     mapping/internal/2d/scan_matching/real_time_correlative_scan_matcher_2d.h
     mapping/internal/2d/scan_matching/tsdf_match_cost_function_2d.h
